@@ -22,13 +22,12 @@ public class Cameras {
     public VisionPortal visionPortal;
 
     //Turret turret;
-
-
+    public alliance alliance;
     public boolean camInitialized;
 
-    public Cameras(HardwareMap hardwareMap) {
+    public Cameras(HardwareMap hardwareMap, alliance alliance) {
         //turret = new Turret(hardwareMap);
-
+        this.alliance = alliance;
         // Initialize  Camera
         try {
             cam = new AprilTagProcessor.Builder()
@@ -40,8 +39,8 @@ public class Cameras {
             visionPortal = new VisionPortal.Builder()
                     .setCamera(hardwareMap.get(WebcamName.class, "cam"))
                     .addProcessor(cam)
-                    .setCameraResolution(new Size(640, 480))
-                    .setStreamFormat(VisionPortal.StreamFormat.YUY2)
+                    .setCameraResolution(new Size(1280, 800))
+                    .setStreamFormat(VisionPortal.StreamFormat.MJPEG)
                     .enableLiveView(true)
                     .build();
             camInitialized = true;

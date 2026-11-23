@@ -1,9 +1,10 @@
-package org.firstinspires.ftc.teamcode.TeamCode.Auto;
+package org.firstinspires.ftc.teamcode.TeamCode.Auto.CameraPractice;
 
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import org.firstinspires.ftc.teamcode.TeamCode.Subsystems.Cameras;
 //import org.firstinspires.ftc.teamcode.TeamCode.Subsystems.Turret;
+import org.firstinspires.ftc.teamcode.TeamCode.Subsystems.alliance;
 import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
@@ -11,16 +12,21 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
 import java.util.ArrayList;
 import java.util.List;
 
-@Autonomous(name = "CameraPractice")
+
 public class CameraPractice extends LinearOpMode {
     Cameras cams;
     //Turret turret;
     List<AprilTagDetection> currentDetections = new ArrayList<>();
     List<AprilTagDetection> lastDetections = new ArrayList<>();
+    private final alliance alliance;
+    String correctMetadata;
+    public CameraPractice(alliance alliance) {
+        this.alliance = alliance;
+    }
 
     @Override
     public void runOpMode() throws InterruptedException {
-        cams = new Cameras(hardwareMap);
+        cams = new Cameras(hardwareMap, alliance);
         //turret = new Turret(hardwareMap);
 
         telemetry.addData("Camera Initialized", cams.camInitialized);
@@ -43,16 +49,26 @@ public class CameraPractice extends LinearOpMode {
                         if (clusterDet.metadata != null) {
                             telemetry.addLine("Cluster Detected:" + clusterDet.metadata.name + " " + clusterDet.percentClusterFound + "%");
                             if (clusterDet.ftcPose != null) {
-                                telemetry.addLine("XYZ:" + clusterDet.ftcPose.x + " " + clusterDet.ftcPose.y + " " + clusterDet.ftcPose.z);
-                                telemetry.addLine("PRY:" + clusterDet.ftcPose.pitch + " " + clusterDet.ftcPose.roll + " " + clusterDet.ftcPose.yaw);
-                                telemetry.addLine("RBE:" + clusterDet.ftcPose.range + " " + clusterDet.ftcPose.bearing + " " + clusterDet.ftcPose.elevation);
+                                telemetry.addLine("XYZ:" + String.format("%.2f", clusterDet.ftcPose.x) + " " + String.format("%.2f" ,clusterDet.ftcPose.y) + " " + String.format("%.2f" ,clusterDet.ftcPose.z));
+                                telemetry.addLine("PRY:" + String.format("%.2f" ,clusterDet.ftcPose.pitch) + " " + String.format("%.2f" ,clusterDet.ftcPose.roll) + " " + String.format("%.2f" ,clusterDet.ftcPose.yaw));
+                                telemetry.addLine("RBE:" + String.format("%.2f" ,clusterDet.ftcPose.range) + " " + String.format("%.2f" ,clusterDet.ftcPose.bearing) + " " + String.format("%.2f" ,clusterDet.ftcPose.elevation));
                             }
-                            if ("RED AUDIENCE".equals(clusterDet.metadata.name) || "RED SCORING".equals(clusterDet.metadata.name)) {
-                                if (clusterDet.ftcPose != null && -90 < clusterDet.ftcPose.roll && clusterDet.ftcPose.roll < 90) {
-                                    telemetry.addLine("Correct Cell Aimed");
-                                    cams.aimTurret(clusterDet.metadata.name);
+                            if (alliance == alliance.RED){
+                                if ("RED AUDIENCE".equals(clusterDet.metadata.name) || "RED SCORING".equals(clusterDet.metadata.name)) {
+                                    if (clusterDet.ftcPose != null && -90 < clusterDet.ftcPose.roll && clusterDet.ftcPose.roll < 90) {
+                                        telemetry.addLine("Correct Cell Aimed");
+                                        correctMetadata =clusterDet.metadata.name;
+                                    }
+                                }
+                            } else if (alliance == alliance.BLUE) {
+                                if ("BLUE AUDIENCE".equals(clusterDet.metadata.name) || "BLUE SCORING".equals(clusterDet.metadata.name)) {
+                                    if (clusterDet.ftcPose != null && -90 < clusterDet.ftcPose.roll && clusterDet.ftcPose.roll < 90) {
+                                        telemetry.addLine("Correct Cell Aimed");
+                                        correctMetadata = clusterDet.metadata.name;
+                                    }
                                 }
                             }
+                            cams.aimTurret(correctMetadata);
                         }
                     } else if (detection instanceof AprilTagSingleDetection) {
                         AprilTagSingleDetection singleDet = (AprilTagSingleDetection) detection;

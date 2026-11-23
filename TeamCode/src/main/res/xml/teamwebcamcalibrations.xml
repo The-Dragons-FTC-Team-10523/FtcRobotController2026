@@ -157,5 +157,19 @@
     </Camera> -->
 
     <!-- ======================================================================================= -->
+    <!--
+  SWYFT Robotics USB AprilTag Camera calibration for FTC SDK / Vuforia-style Calibrations.
+
+  Camera: SWYFT USB AprilTag Camera  SKU SR-CAMERA-OV9281-USBC-01
+  Sensor: OV9281 mono, UVC Realtek  vid=0x0BDA  pid=0x3035
+  Method: OpenCV 5.0.0 ChArUco DICT_6X6_250, 10x10, square 15mm, marker 10mm
+  Time: Mon, 31 Aug 2026 15:07:00 GMT
+  Keyframes: 16
+  Mean reprojection: 0.188589 px   RMS: 0.232800 px
+ -->
+        <!--  SWYFT USB AprilTag Camera  SKU SR-CAMERA-OV9281-USBC-01  -->
+        <Camera vid="0x0BDA" pid="0x3035">
+            <Calibration size="1280, 800" focalLength="799.494952f, 799.832060f" principalPoint="644.011016f, 447.804766f" distortionCoefficients="-0.08158965, 0.08184872, 0.00036991, 0.00062691, -0.06238985, 0, 0, 0"/>
+        </Camera>
 
 </Calibrations>
