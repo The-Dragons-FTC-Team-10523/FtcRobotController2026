@@ -40,7 +40,7 @@ public class LimelightTest extends LinearOpMode {
                 }
             }
             if(gamepad1.start){
-                robotClass.resetIMU();
+                robotClass.resetOdo();
             }
             double y = -gamepad1.left_stick_y;
             double x = gamepad1.left_stick_x;
