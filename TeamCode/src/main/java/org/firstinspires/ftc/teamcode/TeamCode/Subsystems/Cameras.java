@@ -25,10 +25,11 @@ public class Cameras {
     public alliance alliance;
     public boolean camInitialized;
 
+
     public Cameras(HardwareMap hardwareMap, alliance alliance) {
         //turret = new Turret(hardwareMap);
         this.alliance = alliance;
-        // Initialize  Camera
+        // Initialize  Camerax
         try {
             cam = new AprilTagProcessor.Builder()
                     .setTagLibrary(AprilTagGameDatabase.getCurrentGameTagLibrary())
