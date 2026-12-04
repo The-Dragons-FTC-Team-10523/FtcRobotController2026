@@ -25,8 +25,6 @@ public class MecanumDrive extends LinearOpMode {
             double y = -gamepad1.left_stick_y;
             double x = gamepad1.left_stick_x;
 
-            double rx = gamepad1.right_trigger - gamepad1.left_trigger;
-
             double heading = robotClass.getHeading(AngleUnit.RADIANS);
 
             double rotX = x * Math.cos(-heading) - y * Math.sin(-heading);
@@ -37,23 +35,21 @@ public class MecanumDrive extends LinearOpMode {
             telemetry.addData("heading", robotClass.getHeading(AngleUnit.DEGREES));
             telemetry.update();
 
-            wheelSpeeds[0] = (rotY + rotX + rx); //FRONT_LEFT
-            wheelSpeeds[1] = (rotY - rotX + rx); //BACK_LEFT
-            wheelSpeeds[2] = (rotY - rotX - rx); //FRONT_RIGHT
-            wheelSpeeds[3] = (rotY + rotX - rx); //BACK_RIGHT
-
-            double largest = 1;
-            for(double speed : wheelSpeeds){
-                largest = speed > 1 ? speed : 1;
-            }
-            telemetry.addData("denominator", largest);
-
-
+            wheelSpeeds[0] = (rotY + rotX); //FRONT_LEFT
+            wheelSpeeds[1] = (rotY - rotX); //BACK_LEFT
+            wheelSpeeds[2] = (rotY - rotX); //FRONT_RIGHT
+            wheelSpeeds[3] = (rotY + rotX); //BACK_RIGHT
 
             wheelSpeeds[0] /= 1.0126;
             wheelSpeeds[1] /= 1;
             wheelSpeeds[2] /= 1.0457;
             wheelSpeeds[3] /= 1.0116;
+
+            double largest = 1.0;
+            for(double speed : wheelSpeeds){
+                largest = Math.max(largest, Math.abs(speed));
+            }
+            telemetry.addData("denominator", largest);
 
             robotClass.frontLeft.setPower(wheelSpeeds[0] / largest);
             robotClass.backLeft.setPower(wheelSpeeds[1] / largest);
