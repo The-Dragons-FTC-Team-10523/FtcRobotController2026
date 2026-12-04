@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.TeamCode.Auto;
+package org.firstinspires.ftc.teamcode.TeamCode.Auto.LimelightTest;
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -15,12 +15,16 @@ public class LimelightTest extends LinearOpMode {
     RobotClass robotClass;
     Cameras Cameras;
     double[] wheelSpeeds = {0,0,0,0};
+    private final alliance alliance;
+    public LimelightTest(alliance alliance) {
+        this.alliance = alliance;
+    }
 
     @Override
     public void runOpMode() throws InterruptedException {
 
         robotClass = new RobotClass(hardwareMap);
-        Cameras = new Cameras(hardwareMap, alliance.BLUE);
+        Cameras = new Cameras(hardwareMap, alliance);
 
         waitForStart();
 
@@ -36,7 +40,7 @@ public class LimelightTest extends LinearOpMode {
                 }
             }
             if(gamepad1.start){
-                robotClass.resetIMU();
+                robotClass.resetOdo();
             }
             double y = -gamepad1.left_stick_y;
             double x = gamepad1.left_stick_x;

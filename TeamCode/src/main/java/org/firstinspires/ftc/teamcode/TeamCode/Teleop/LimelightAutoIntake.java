@@ -42,6 +42,7 @@
 //
 //        robotClass = new RobotClass(hardwareMap);
 //        limelightHelper = new LimelightIntakeHelper(hardwareMap, "limelight");
+//        cams = new Cameras(hardwareMap);
 //
 //        telemetry.setMsTransmissionInterval(11);
 //
