@@ -3,12 +3,13 @@ package org.firstinspires.ftc.teamcode.TeamCode.Auto.CameraPractice;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import org.firstinspires.ftc.teamcode.TeamCode.Subsystems.Cameras;
-//import org.firstinspires.ftc.teamcode.TeamCode.Subsystems.Turret;
 import org.firstinspires.ftc.teamcode.TeamCode.Subsystems.Turret;
 import org.firstinspires.ftc.teamcode.TeamCode.Subsystems.alliance;
 import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
+//import com.pedropathing.follower.Follower;
+//import org.firstinspires.ftc.teamcode.TeamCode.pedro.Constants;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,7 +17,7 @@ import java.util.List;
 
 public class CameraPractice extends LinearOpMode {
     Cameras cams;
-    Turret turret;
+    //Turret turret;
     List<AprilTagDetection> currentDetections = new ArrayList<>();
     List<AprilTagDetection> lastDetections = new ArrayList<>();
     private final alliance alliance;
@@ -28,7 +29,7 @@ public class CameraPractice extends LinearOpMode {
     @Override
     public void runOpMode() throws InterruptedException {
         cams = new Cameras(hardwareMap, alliance);
-        turret = new Turret(hardwareMap);
+        //turret = new Turret(hardwareMap);
 
         telemetry.addData("Camera Initialized", cams.camInitialized);
         telemetry.update();
@@ -70,6 +71,7 @@ public class CameraPractice extends LinearOpMode {
                                 }
                             }
                             cams.aimTurret(correctMetadata);
+
                         }
                     } else if (detection instanceof AprilTagSingleDetection) {
                         AprilTagSingleDetection singleDet = (AprilTagSingleDetection) detection;
