@@ -5,14 +5,23 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+
+import org.firstinspires.ftc.teamcode.TeamCode.Subsystems.Cameras;
 import org.firstinspires.ftc.teamcode.TeamCode.Subsystems.Turret;
+import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @TeleOp(name = "FlyWheelTest", group = "TeleOp")
 public class FlyWheelTest extends LinearOpMode {
     //connected to the subsystem
 
     public Turret turret;
-
+    Cameras cams;
+    //Turret turret;
+    List<AprilTagDetection> currentDetections = new ArrayList<>();
+    List<AprilTagDetection> lastDetections = new ArrayList<>();
     // Bare 5000-series motor resolution is exactly 28 ticks per revolution
     static final double TICKS_PER_REV = 28.0;
 
@@ -37,18 +46,7 @@ public class FlyWheelTest extends LinearOpMode {
         waitForStart();
 
         while (opModeIsActive()) {
-            double targetVelA = gamepad1.a ? (MAX_TICKS_PER_SEC) : 0.0;
-            turret.flyPollen.setVelocity(-targetVelA);
-            double targetVelY = gamepad1.y ? (MAX_TICKS_PER_SEC) : 0.0;
-            turret.flyNectar.setVelocity(-targetVelY);
 
-            // Calculate current RPM readings for feedback
-            double currentRpmA = (turret.flyPollen.getVelocity() / TICKS_PER_REV) * 60.0;
-            double currentRpmY = (turret.flyNectar.getVelocity() / TICKS_PER_REV) * 60.0;
-
-            telemetry.addData("Motor 1 (A Pressed: " + gamepad1.a + ")", "Target: %.0f RPM | Actual: %.0f RPM", (targetVelA / TICKS_PER_REV) * 60.0, currentRpmA);
-            telemetry.addData("Motor 2 (Y Pressed: " + gamepad1.y + ")", "Target: %.0f RPM | Actual: %.0f RPM", (targetVelY / TICKS_PER_REV) * 60.0, currentRpmY);
-            telemetry.update();
         }
     }
 }
