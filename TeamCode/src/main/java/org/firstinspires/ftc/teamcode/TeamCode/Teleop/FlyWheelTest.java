@@ -41,6 +41,7 @@ public class FlyWheelTest extends LinearOpMode {
             turret.flyPollen.setVelocity(-targetVelA);
             double targetVelY = gamepad1.y ? (MAX_TICKS_PER_SEC) : 0.0;
             turret.flyNectar.setVelocity(-targetVelY);
+//            double target
 
             // Calculate current RPM readings for feedback
             double currentRpmA = (turret.flyPollen.getVelocity() / TICKS_PER_REV) * 60.0;

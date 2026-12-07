@@ -3,11 +3,13 @@ package org.firstinspires.ftc.teamcode.TeamCode.Auto.CameraPractice;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import org.firstinspires.ftc.teamcode.TeamCode.Subsystems.Cameras;
-//import org.firstinspires.ftc.teamcode.TeamCode.Subsystems.Turret;
+import org.firstinspires.ftc.teamcode.TeamCode.Subsystems.Turret;
 import org.firstinspires.ftc.teamcode.TeamCode.Subsystems.alliance;
 import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
+//import com.pedropathing.follower.Follower;
+//import org.firstinspires.ftc.teamcode.TeamCode.pedro.Constants;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -69,6 +71,7 @@ public class CameraPractice extends LinearOpMode {
                                 }
                             }
                             cams.aimTurret(correctMetadata);
+
                         }
                     } else if (detection instanceof AprilTagSingleDetection) {
                         AprilTagSingleDetection singleDet = (AprilTagSingleDetection) detection;

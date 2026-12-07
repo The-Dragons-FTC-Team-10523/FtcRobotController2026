@@ -21,13 +21,13 @@ public class Cameras {
     public AprilTagProcessor cam;
     public VisionPortal visionPortal;
 
-    //Turret turret;
+    Turret turret;
     public alliance alliance;
     public boolean camInitialized;
 
 
     public Cameras(HardwareMap hardwareMap, alliance alliance) {
-        //turret = new Turret(hardwareMap);
+        turret = new Turret(hardwareMap);
         this.alliance = alliance;
         // Initialize  Camerax
         try {
@@ -74,15 +74,16 @@ public class Cameras {
                 if (clusterDet.metadata != null && metadata.equals(clusterDet.metadata.name)) {
                     if (clusterDet.ftcPose != null) {
                         if (clusterDet.ftcPose.x > .5) {
-                            //turret.pollenServos.setPower(.5); // moves right
+                            turret.pollenServos.setPower(.5); // moves right
                         } else if (clusterDet.ftcPose.x < -.5) {
-                            //turret.pollenServos.setPower(-.5); // moves left
+                            turret.pollenServos.setPower(-.5); // moves left
                         } else {
-                            //turret.pollenServos.setPower(0);
+                            turret.pollenServos.setPower(0);
                         }
                     }
                 }
             }
         }
     }
+//    public void
 }

@@ -2,14 +2,12 @@ package org.firstinspires.ftc.teamcode.TeamCode.Auto.LimelightTest;
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
-import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.teamcode.TeamCode.Subsystems.Cameras;
 import org.firstinspires.ftc.teamcode.TeamCode.Subsystems.RobotClass;
 import org.firstinspires.ftc.teamcode.TeamCode.Subsystems.alliance;
 
-@TeleOp(name = "LimelightTest")
 public class LimelightTest extends LinearOpMode {
     private Limelight3A limelight;
     RobotClass robotClass;
