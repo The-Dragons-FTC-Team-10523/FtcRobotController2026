@@ -70,7 +70,7 @@ public class CameraPractice extends LinearOpMode {
                                     }
                                 }
                             }
-                            cams.aimTurret(correctMetadata);
+                            cams.aimPollenTurret(correctMetadata);
 
                         }
                     } else if (detection instanceof AprilTagSingleDetection) {

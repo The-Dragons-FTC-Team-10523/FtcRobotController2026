@@ -24,6 +24,7 @@ public class Cameras {
     Turret turret;
     public alliance alliance;
     public boolean camInitialized;
+    double pollenCurrentPosition;
 
 
     public Cameras(HardwareMap hardwareMap, alliance alliance) {
@@ -66,19 +67,20 @@ public class Cameras {
             } catch (Exception ignored) {}
         }
     }
-    public void aimTurret(String metadata){
+    public void aimPollenTurret(String metadata){
         List<AprilTagDetection> detections = getDetections();
         for (AprilTagDetection detection : detections) {
             if (detection instanceof AprilTagClusterDetection) {
                 AprilTagClusterDetection clusterDet = (AprilTagClusterDetection) detection;
                 if (clusterDet.metadata != null && metadata.equals(clusterDet.metadata.name)) {
                     if (clusterDet.ftcPose != null) {
-                        if (clusterDet.ftcPose.x > .5) {
-                            turret.pollenServos.setPower(.5); // moves right
-                        } else if (clusterDet.ftcPose.x < -.5) {
-                            turret.pollenServos.setPower(-.5); // moves left
-                        } else {
-                            turret.pollenServos.setPower(0);
+                        while (clusterDet.ftcPose.x > .5) {
+                            pollenCurrentPosition = turret.pollenServos.getPositionLeader();
+                            turret.pollenServos.setPosition(pollenCurrentPosition + .05);
+                        } while (clusterDet.ftcPose.x < -.5) {
+                            pollenCurrentPosition = turret.pollenServos.getPositionLeader();
+                            turret.pollenServos.setPosition(pollenCurrentPosition - .05);
+                            //turret.pollenServos.setPower(-.5); // moves left
                         }
                     }
                 }

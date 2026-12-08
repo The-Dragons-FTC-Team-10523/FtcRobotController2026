@@ -24,21 +24,22 @@ public class MecanumDrive extends LinearOpMode {
             }
             double y = -gamepad1.left_stick_y;
             double x = gamepad1.left_stick_x;
+            double rx = gamepad1.right_stick_x;
 
             double heading = robotClass.getHeading(AngleUnit.RADIANS);
 
-            double rotX = x * Math.cos(-heading) - y * Math.sin(-heading);
-            double rotY = x * Math.sin(-heading) + y * Math.cos(-heading);
+            double rotX = x * Math.cos(heading) - y * Math.sin(heading);
+            double rotY = x * Math.sin(heading) + y * Math.cos(heading);
 
             telemetry.addData("rotY", rotY);
             telemetry.addData("rotX", rotX);
             telemetry.addData("heading", robotClass.getHeading(AngleUnit.DEGREES));
             telemetry.update();
 
-            wheelSpeeds[0] = (rotY + rotX); //FRONT_LEFT
-            wheelSpeeds[1] = (rotY - rotX); //BACK_LEFT
-            wheelSpeeds[2] = (rotY - rotX); //FRONT_RIGHT
-            wheelSpeeds[3] = (rotY + rotX); //BACK_RIGHT
+            wheelSpeeds[0] = (rotY + rotX + rx); //FRONT_LEFT
+            wheelSpeeds[1] = (rotY - rotX + rx); //BACK_LEFT
+            wheelSpeeds[2] = (rotY - rotX - rx); //FRONT_RIGHT
+            wheelSpeeds[3] = (rotY + rotX - rx); //BACK_RIGHT
 
             wheelSpeeds[0] /= 1.0126;
             wheelSpeeds[1] /= 1;

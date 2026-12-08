@@ -47,8 +47,8 @@ public class LimelightTest extends LinearOpMode {
 
             double heading = robotClass.getHeading(AngleUnit.RADIANS);
 
-            double rotX = x * Math.cos(-heading) - y * Math.sin(-heading);
-            double rotY = x * Math.sin(-heading) + y * Math.cos(-heading);
+            double rotX = x * Math.cos(heading) - y * Math.sin(heading);
+            double rotY = x * Math.sin(heading) + y * Math.cos(heading);
 
             telemetry.addData("rotY", rotY);
             telemetry.addData("rotX", rotX);

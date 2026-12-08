@@ -1,19 +1,22 @@
 package org.firstinspires.ftc.teamcode.TeamCode.Subsystems;
-import com.qualcomm.robotcore.hardware.CRServo;
+import com.qualcomm.robotcore.hardware.Servo;
 
 public class ServoGroup {
-    private CRServo leader, follower;
-    public ServoGroup(CRServo leader, CRServo follower) {
+    private Servo leader, follower;
+    public ServoGroup(Servo leader, Servo follower) {
         this.leader = leader;
         this.follower = follower;
     }
-    public void setPower(double power) {
-        leader.setPower(power);
-        follower.setPower(power);
+    public void setPosition(double position) {
+        leader.setPosition(position);
+        follower.setPosition(position);
     }
-    public void setDirection(CRServo.Direction leaderDirection, CRServo.Direction followerDirection) {
+    public double getPositionLeader() {
+        return leader.getPosition();
+    }
+    public void setDirection(Servo.Direction leaderDirection, Servo.Direction followerDirection) {
         leader.setDirection(leaderDirection);
         follower.setDirection(followerDirection);
     }
-// encoder external? Might change to internal
+
 }
