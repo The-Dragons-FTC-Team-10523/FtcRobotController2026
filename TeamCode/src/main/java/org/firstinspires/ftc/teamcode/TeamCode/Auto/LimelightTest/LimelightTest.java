@@ -28,7 +28,7 @@ public class LimelightTest extends LinearOpMode {
 
         while(opModeIsActive()){
             LLResult result = limelight.getLatestResult();
-            if (result != null) {
+//            if (result != null) {
                 if (result.isValid()) {
                     Pose3D botpose = result.getBotpose();
                     telemetry.addData("tx", result.getTx());
@@ -36,7 +36,7 @@ public class LimelightTest extends LinearOpMode {
                     telemetry.addData("Botpose",botpose.toString());
 
                 }
-            }
+//            }
             if(gamepad1.start){
                 robotClass.resetOdo();
             }

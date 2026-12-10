@@ -29,7 +29,7 @@ public class DistanceRegulation extends LinearOpMode {
     static final double MAX_DISTANCE_INCHES = 120.0;
     static final double MIN_TARGET_RPM = 1500.0;
     static final double MAX_TARGET_RPM = 5500.0;
-    static final double DEFAULT_MANUAL_RPM = 3000.0;
+    static final double DEFAULT_MANUAL_RPM = 4500.0;
 
     private boolean autoDistanceMode = true;
     private double lastKnownDistance = -1.0;
@@ -150,7 +150,7 @@ public class DistanceRegulation extends LinearOpMode {
 
             // Intake Controls
             if (intake.intakeMotor != null) {
-                intake.intakeMotor.setPower(gamepad1.left_bumper ? 1.0 : 0.0);
+                intake.intakeMotor.setPower(gamepad1.left_bumper ? -1.0 : 0.0);
             }
             if (intake.transferMotor != null) {
                 intake.transferMotor.setPower(gamepad1.right_bumper ? 1.0 : 0.0);

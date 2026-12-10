@@ -10,6 +10,7 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagGameDatabase;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
+import org.opencv.core.Core;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -112,25 +113,25 @@ public class Cameras {
             } catch (Exception ignored) {}
         }
     }
-    public void aimPollenTurret(String metadata){
-        List<AprilTagDetection> detections = getDetections();
-        for (AprilTagDetection detection : detections) {
-            if (detection instanceof AprilTagClusterDetection) {
-                AprilTagClusterDetection clusterDet = (AprilTagClusterDetection) detection;
-                if (clusterDet.metadata != null && metadata.equals(clusterDet.metadata.name)) {
-                    if (clusterDet.ftcPose != null) {
-                        while (clusterDet.ftcPose.x > .5) {
-                            pollenCurrentPosition = turret.pollenServos.getPositionLeader();
-                            turret.pollenServos.setPosition(pollenCurrentPosition + .05);
-                        } while (clusterDet.ftcPose.x < -.5) {
-                            pollenCurrentPosition = turret.pollenServos.getPositionLeader();
-                            turret.pollenServos.setPosition(pollenCurrentPosition - .05);
-                            //turret.pollenServos.setPower(-.5); // moves left
-                        }
-                    }
-                }
-            }
-        }
-    }
+//    public void aimPollenTurret(String metadata){
+//        List<AprilTagDetection> detections = getDetections();
+//        for (AprilTagDetection detection : detections) {
+//            if (detection instanceof AprilTagClusterDetection) {
+//                AprilTagClusterDetection clusterDet = (AprilTagClusterDetection) detection;
+//                if (clusterDet.metadata != null && metadata.equals(clusterDet.metadata.name)) {
+//                    if (clusterDet.ftcPose != null) {
+//                        while (clusterDet.ftcPose.x > .5) {
+//                            pollenCurrentPosition = turret.pollenServos.getPositionLeader();
+//                            turret.pollenServos.setPosition(pollenCurrentPosition + .05);
+//                        } while (clusterDet.ftcPose.x < -.5) {
+//                            pollenCurrentPosition = turret.pollenServos.getPositionLeader();
+//                            turret.pollenServos.setPosition(pollenCurrentPosition - .05);
+//                            //turret.pollenServos.setPower(-.5); // moves left
+//                        }
+//                    }
+//                }
+//            }
+//        }
+//    }
 //    public void
 }
