@@ -11,14 +11,14 @@ public class Intake {
     public Servo pollenWall, nectarWall, flowerServo1, flowerServo2;
     public ServoGroup flowerServos;
     public Intake(HardwareMap hardwareMap) {
-        intakeMotor = hardwareMap.get(DcMotorEx.class, "intakeMotor");
-        transferMotor = hardwareMap.get(DcMotorEx.class, "transferMotor");
-        intakeMotor.setDirection(DcMotorEx.Direction.FORWARD);
-        transferMotor.setDirection(DcMotorEx.Direction.FORWARD);
-        pollenWall = hardwareMap.get(Servo.class, "pollenWall");
-        nectarWall = hardwareMap.get(Servo.class, "nectarWall");
-        flowerServo1 = hardwareMap.get(Servo.class, "flowerServo1");
-        flowerServo2 = hardwareMap.get(Servo.class, "flowerServo2");
+        intakeMotor = hardwareMap.tryGet(DcMotorEx.class, "intakeMotor");
+        transferMotor = hardwareMap.tryGet(DcMotorEx.class, "transferMotor");
+        if (intakeMotor != null) intakeMotor.setDirection(DcMotorEx.Direction.FORWARD);
+        if (transferMotor != null) transferMotor.setDirection(DcMotorEx.Direction.FORWARD);
+        pollenWall = hardwareMap.tryGet(Servo.class, "pollenWall");
+        nectarWall = hardwareMap.tryGet(Servo.class, "nectarWall");
+        flowerServo1 = hardwareMap.tryGet(Servo.class, "flowerServo1");
+        flowerServo2 = hardwareMap.tryGet(Servo.class, "flowerServo2");
         flowerServos = new ServoGroup(flowerServo1, flowerServo2);
     }
 }

@@ -10,8 +10,6 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagGameDatabase;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
-//import org.firstinspires.ftc.teamcode.TeamCode.Subsystems.Turret;
-
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +23,6 @@ public class Cameras {
     public alliance alliance;
     public boolean camInitialized;
     double pollenCurrentPosition;
-
 
     public Cameras(HardwareMap hardwareMap, alliance alliance) {
         turret = new Turret(hardwareMap);
@@ -57,6 +54,54 @@ public class Cameras {
             return cam.getDetections();
         }
         return new ArrayList<>();
+    }
+    public AprilTagClusterDetection getPrimaryClusterDetection() {
+        List<AprilTagDetection> detections = getDetections();
+        for (AprilTagDetection detection : detections) {
+            if (detection instanceof AprilTagClusterDetection) {
+                AprilTagClusterDetection clusterDet = (AprilTagClusterDetection) detection;
+                if (clusterDet.ftcPose != null) {
+                    return clusterDet;
+                }
+            }
+        }
+        return null;
+    }
+    public AprilTagClusterDetection getClusterDetection(String clusterName) {
+        List<AprilTagDetection> detections = getDetections();
+        for (AprilTagDetection detection : detections) {
+            if (detection instanceof AprilTagClusterDetection) {
+                AprilTagClusterDetection clusterDet = (AprilTagClusterDetection) detection;
+                if (clusterDet.metadata != null && clusterDet.ftcPose != null) {
+                    if (clusterName == null || clusterName.isEmpty() || clusterName.equalsIgnoreCase(clusterDet.metadata.name) || clusterName.equalsIgnoreCase(clusterDet.metadata.shortName)) {
+                        return clusterDet;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+    public double getTargetDistanceInches() {
+        // Prefer cluster detections first (multi-tag)
+        AprilTagClusterDetection clusterDet = getPrimaryClusterDetection();
+        if (clusterDet != null && clusterDet.ftcPose != null) {
+            return clusterDet.ftcPose.range;
+        }
+        // Fallback to any general AprilTag detection
+        List<AprilTagDetection> detections = getDetections();
+        for (AprilTagDetection detection : detections) {
+            if (detection != null && detection.ftcPose != null) {
+                return detection.ftcPose.range;
+            }
+        }
+        return -1.0;
+    }
+    public double getClusterDistanceInches(String clusterName) {
+        AprilTagClusterDetection clusterDet = getClusterDetection(clusterName);
+        if (clusterDet != null && clusterDet.ftcPose != null) {
+            return clusterDet.ftcPose.range;
+        }
+        return -1.0;
     }
 
 
