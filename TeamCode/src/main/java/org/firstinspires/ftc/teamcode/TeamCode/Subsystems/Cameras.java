@@ -82,12 +82,29 @@ public class Cameras {
         }
         return null;
     }
+    public static final int GOAL_TAG_ID = -1;   // set to your goal tag's ID, or leave -1 to accept any tag
+
+    public double getTargetBearingDeg() {
+        // Prefer the cluster
+        AprilTagClusterDetection clusterDet = getPrimaryClusterDetection();
+        if (clusterDet != null && clusterDet.ftcPose != null) {
+            return clusterDet.ftcPose.bearing;
+        }
+        // Fall back to a single tag
+        for (AprilTagDetection detection : getDetections()) {
+            if (detection == null || detection.ftcPose == null) continue;
+            if (GOAL_TAG_ID >= 0 && detection.id != GOAL_TAG_ID) continue;
+            return detection.ftcPose.bearing;
+        }
+        return Double.NaN;   // not -1, because a negative bearing is a valid value
+    }
     public double getTargetDistanceInches() {
         // Prefer cluster detections first (multi-tag)
         AprilTagClusterDetection clusterDet = getPrimaryClusterDetection();
         if (clusterDet != null && clusterDet.ftcPose != null) {
             return clusterDet.ftcPose.range;
         }
+
         // Fallback to any general AprilTag detection
         List<AprilTagDetection> detections = getDetections();
         for (AprilTagDetection detection : detections) {

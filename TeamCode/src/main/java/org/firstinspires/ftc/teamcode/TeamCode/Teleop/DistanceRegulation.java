@@ -11,6 +11,7 @@ import org.firstinspires.ftc.teamcode.TeamCode.Subsystems.RobotClass;
 import org.firstinspires.ftc.teamcode.TeamCode.Subsystems.Turret;
 import org.firstinspires.ftc.teamcode.TeamCode.Subsystems.alliance;
 import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 @TeleOp(name = "DistanceRegulation", group = "TeleOp")
 public class DistanceRegulation extends LinearOpMode {
@@ -19,17 +20,33 @@ public class DistanceRegulation extends LinearOpMode {
     public Turret turret;
     public Cameras cams;
     public Intake intake;
+    // Turret aiming (servo)
+    static final double SERVO_RANGE_DEG = 320.0;     // full travel over 500-2500us. CHECK YOUR SERVO'S DATASHEET
+    static final double TURRET_GAIN = 0.3;           // fraction of the error corrected per update (0-1)
+    static final double TURRET_DEADBAND_DEG = 1.0;
+    static final double TURRET_DIR = -1.0;            // flip to -1.0 if it turns away from the tag
+    static final double TURRET_CENTER = 0.5;
+    static final double TURRET_MIN_POS = 0.1;        // soft limits, widen once you know it's safe
+    static final double TURRET_MAX_POS = 0.9;
+    static final double TURRET_UPDATE_SEC = 0.06;    // don't re-correct on stale camera frames
+
+    private double turretPos = TURRET_CENTER;
+    private final ElapsedTime turretTimer = new ElapsedTime();
 
     double[] wheelSpeeds = {0, 0, 0, 0};
     static final double TICKS_PER_REV = 28.0;
     static final double MAX_TICKS_PER_SEC = 2800.0;
 
     // Distance Regulation Calibration Constants (Inches & RPM)
-    static final double MIN_DISTANCE_INCHES = 20.0;
-    static final double MAX_DISTANCE_INCHES = 120.0;
-    static final double MIN_TARGET_RPM = 1500.0;
-    static final double MAX_TARGET_RPM = 5500.0;
     static final double DEFAULT_MANUAL_RPM = 4500.0;
+    static final double[] DIST_TABLE = {20, 40, 60, 80, 100, 120};           // inches
+    static final double[] RPM_TABLE = {4250, 4250, 4250, 4250, 4250, 4250};
+//            {2000, 2800, 3600, 4300, 5000, 5700}; // replace with your measured values
+    private double rpmOffset = 0.0;
+    private boolean prevDpadUp = false;
+    private boolean prevDpadDown = false;
+    static final double RPM_STEP = 250.0;
+    static final double MAX_FLYWHEEL_RPM = (MAX_TICKS_PER_SEC / TICKS_PER_REV) * 60.0; // 6000
 
     private boolean autoDistanceMode = true;
     private double lastKnownDistance = -1.0;
@@ -54,9 +71,12 @@ public class DistanceRegulation extends LinearOpMode {
         telemetry.addData("Status", "Dual Flywheels, Intake & AprilTag Multi-Cluster Camera Ready.");
         telemetry.update();
 
+        setTurretPosition(turretPos);
+
         waitForStart();
 
         while (opModeIsActive()) {
+
             if (gamepad1.start) {
                 robotClass.resetOdo();
             }
@@ -96,12 +116,23 @@ public class DistanceRegulation extends LinearOpMode {
             }
 
             // Retrieve AprilTag multi-cluster detection
+            // D-pad RPM adjustment (rising edge only)
+            if (gamepad1.dpad_up && !prevDpadUp) {
+                rpmOffset += RPM_STEP;
+            }
+            if (gamepad1.dpad_down && !prevDpadDown) {
+                rpmOffset -= RPM_STEP;
+            }
+            prevDpadUp = gamepad1.dpad_up;
+            prevDpadDown = gamepad1.dpad_down;
             AprilTagClusterDetection clusterDet = cams.getPrimaryClusterDetection();
             double currentDistance = -1.0;
+            double bearingDeg = Double.NaN;
             String clusterInfo = "No Cluster";
             float clusterPercent = 0.0f;
 
             if (clusterDet != null && clusterDet.ftcPose != null) {
+                bearingDeg = clusterDet.ftcPose.bearing;
                 currentDistance = clusterDet.ftcPose.range;
                 lastKnownDistance = currentDistance;
                 clusterPercent = clusterDet.percentClusterFound;
@@ -114,25 +145,39 @@ public class DistanceRegulation extends LinearOpMode {
                 if (currentDistance > 0) {
                     lastKnownDistance = currentDistance;
                 }
+                bearingDeg = cams.getTargetBearingDeg();
             }
+            if (!Double.isNaN(bearingDeg)
+                    && Math.abs(bearingDeg) > TURRET_DEADBAND_DEG
+                    && turretTimer.seconds() > TURRET_UPDATE_SEC) {
 
+                // 1:1 gearing means servo degrees = turret degrees
+                double deltaPos = TURRET_DIR * TURRET_GAIN * (bearingDeg / SERVO_RANGE_DEG);
+                double targetPos = TURRET_CENTER + TURRET_DIR * (bearingDeg / SERVO_RANGE_DEG);
+                targetPos = Math.max(TURRET_MIN_POS, Math.min(TURRET_MAX_POS, targetPos));
+                turretPos += TURRET_GAIN * (targetPos - turretPos);   // smooth toward the target
+                setTurretPosition(turretPos);
+                turretTimer.reset();
+            }
             double targetRPM = 0.0;
+
+
+
 
             // Determine Target RPM based on distance regulation and driver controls
             if (gamepad1.a) {
                 if (autoDistanceMode && currentDistance > 0) {
-                    // Multi-AprilTag Cluster distance-regulated RPM
                     targetRPM = calculateRPMFromDistance(currentDistance);
                 } else if (autoDistanceMode && lastKnownDistance > 0) {
-                    // Fallback to last known distance if cluster briefly obscured
                     targetRPM = calculateRPMFromDistance(lastKnownDistance);
                 } else {
-                    // Manual default speed when no cluster in view or auto mode off
                     targetRPM = DEFAULT_MANUAL_RPM;
                 }
+
+                // Apply driver trim and keep it within a safe range
+                targetRPM = Math.max(0.0, Math.min(MAX_FLYWHEEL_RPM, targetRPM + rpmOffset));
             } else if (gamepad1.b) {
-                // Max speed override button
-                targetRPM = (MAX_TICKS_PER_SEC / TICKS_PER_REV) * 60.0;
+                targetRPM = MAX_FLYWHEEL_RPM;
             } else {
                 targetRPM = 0.0;
             }
@@ -173,20 +218,29 @@ public class DistanceRegulation extends LinearOpMode {
 
             telemetry.addData("Flywheel Pollen (A Pressed: " + gamepad1.a + ")", "Target: %.0f RPM | Actual: %.0f RPM", targetRPM, currentRpmPollen);
             telemetry.addData("Flywheel Nectar (Y Pressed: " + gamepad1.y + ")", "Actual: %.0f RPM", currentRpmNectar);
+            telemetry.addData("RPM Trim (D-pad)", "%+.0f RPM", rpmOffset);
+            telemetry.addData("Turret", "Bearing: %.1f deg | Servo pos: %.3f", bearingDeg, turretPos);
             telemetry.update();
         }
     }
     public double calculateRPMFromDistance(double distanceInches) {
-        if (distanceInches <= MIN_DISTANCE_INCHES) {
-            return MIN_TARGET_RPM;
+        int last = DIST_TABLE.length - 1;
+        if (distanceInches <= DIST_TABLE[0]) return RPM_TABLE[0];
+        if (distanceInches >= DIST_TABLE[last]) return RPM_TABLE[last];
+
+        for (int i = 0; i < last; i++) {
+            if (distanceInches <= DIST_TABLE[i + 1]) {
+                double t = (distanceInches - DIST_TABLE[i]) / (DIST_TABLE[i + 1] - DIST_TABLE[i]);
+                return RPM_TABLE[i] + t * (RPM_TABLE[i + 1] - RPM_TABLE[i]);
+            }
         }
-        if (distanceInches >= MAX_DISTANCE_INCHES) {
-            return MAX_TARGET_RPM;
-        }
+        return RPM_TABLE[last];
+    }
+    private void setTurretPosition(double pos) {
+        if (turret.pollenServos != null) turret.pollenServos.setPosition(pos);
+        if (turret.nectarServos != null) turret.nectarServos.setPosition(pos);
+    }
 
         // Linear interpolation formula:
         // RPM = MIN_RPM + (distance - MIN_DIST) * (MAX_RPM - MIN_RPM) / (MAX_DIST - MIN_DIST)
-        double scale = (distanceInches - MIN_DISTANCE_INCHES) / (MAX_DISTANCE_INCHES - MIN_DISTANCE_INCHES);
-        return MIN_TARGET_RPM + scale * (MAX_TARGET_RPM - MIN_TARGET_RPM);
-    }
 }
