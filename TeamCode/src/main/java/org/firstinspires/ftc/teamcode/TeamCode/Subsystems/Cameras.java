@@ -9,8 +9,8 @@ import org.firstinspires.ftc.vision.VisionPortal;
 import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagGameDatabase;
+import org.firstinspires.ftc.vision.apriltag.AprilTagLibrary;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
-import org.opencv.core.Core;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,18 +20,19 @@ public class Cameras {
     public AprilTagProcessor cam;
     public VisionPortal visionPortal;
 
-    Turret turret;
     public alliance alliance;
     public boolean camInitialized;
-    double pollenCurrentPosition;
+    private String targetClusterName = null; // null = accept any cluster
 
     public Cameras(HardwareMap hardwareMap, alliance alliance) {
-        turret = new Turret(hardwareMap);
+        this(hardwareMap, alliance, AprilTagGameDatabase.getCurrentGameTagLibrary());
+    }
+
+    public Cameras(HardwareMap hardwareMap, alliance alliance, AprilTagLibrary tagLibrary) {
         this.alliance = alliance;
-        // Initialize  Camerax
         try {
             cam = new AprilTagProcessor.Builder()
-                    .setTagLibrary(AprilTagGameDatabase.getCurrentGameTagLibrary())
+                    .setTagLibrary(tagLibrary)
                     .setDrawTagID(true)
                     .setDrawAxes(true)
                     .setDrawTagOutline(true)
@@ -47,7 +48,17 @@ public class Cameras {
         } catch (Exception e) {
             camInitialized = false;
         }
+    }
 
+    /** Set a specific cluster name or shortName to prioritize, or null/empty for any cluster. */
+    public void setTargetCluster(String clusterName) {
+        this.targetClusterName = (clusterName == null || clusterName.trim().isEmpty())
+                ? null
+                : clusterName.trim();
+    }
+
+    public String getTargetCluster() {
+        return targetClusterName;
     }
 
     public List<AprilTagDetection> getDetections() {
@@ -56,7 +67,11 @@ public class Cameras {
         }
         return new ArrayList<>();
     }
+
     public AprilTagClusterDetection getPrimaryClusterDetection() {
+        if (targetClusterName != null) {
+            return getClusterDetection(targetClusterName);
+        }
         List<AprilTagDetection> detections = getDetections();
         for (AprilTagDetection detection : detections) {
             if (detection instanceof AprilTagClusterDetection) {
@@ -68,13 +83,16 @@ public class Cameras {
         }
         return null;
     }
+
     public AprilTagClusterDetection getClusterDetection(String clusterName) {
         List<AprilTagDetection> detections = getDetections();
         for (AprilTagDetection detection : detections) {
             if (detection instanceof AprilTagClusterDetection) {
                 AprilTagClusterDetection clusterDet = (AprilTagClusterDetection) detection;
                 if (clusterDet.metadata != null && clusterDet.ftcPose != null) {
-                    if (clusterName == null || clusterName.isEmpty() || clusterName.equalsIgnoreCase(clusterDet.metadata.name) || clusterName.equalsIgnoreCase(clusterDet.metadata.shortName)) {
+                    if (clusterName == null || clusterName.isEmpty()
+                            || clusterName.equalsIgnoreCase(clusterDet.metadata.name)
+                            || clusterName.equalsIgnoreCase(clusterDet.metadata.shortName)) {
                         return clusterDet;
                     }
                 }
@@ -82,38 +100,32 @@ public class Cameras {
         }
         return null;
     }
-    public static final int GOAL_TAG_ID = -1;   // set to your goal tag's ID, or leave -1 to accept any tag
 
     public double getTargetBearingDeg() {
-        // Prefer the cluster
         AprilTagClusterDetection clusterDet = getPrimaryClusterDetection();
         if (clusterDet != null && clusterDet.ftcPose != null) {
             return clusterDet.ftcPose.bearing;
         }
-        // Fall back to a single tag
         for (AprilTagDetection detection : getDetections()) {
             if (detection == null || detection.ftcPose == null) continue;
-            if (GOAL_TAG_ID >= 0 && detection.id != GOAL_TAG_ID) continue;
             return detection.ftcPose.bearing;
         }
-        return Double.NaN;   // not -1, because a negative bearing is a valid value
+        return Double.NaN;
     }
+
     public double getTargetDistanceInches() {
-        // Prefer cluster detections first (multi-tag)
         AprilTagClusterDetection clusterDet = getPrimaryClusterDetection();
         if (clusterDet != null && clusterDet.ftcPose != null) {
             return clusterDet.ftcPose.range;
         }
-
-        // Fallback to any general AprilTag detection
-        List<AprilTagDetection> detections = getDetections();
-        for (AprilTagDetection detection : detections) {
+        for (AprilTagDetection detection : getDetections()) {
             if (detection != null && detection.ftcPose != null) {
                 return detection.ftcPose.range;
             }
         }
         return -1.0;
     }
+
     public double getClusterDistanceInches(String clusterName) {
         AprilTagClusterDetection clusterDet = getClusterDetection(clusterName);
         if (clusterDet != null && clusterDet.ftcPose != null) {
@@ -122,7 +134,6 @@ public class Cameras {
         return -1.0;
     }
 
-
     public void stop() {
         if (visionPortal != null) {
             try {
@@ -130,25 +141,4 @@ public class Cameras {
             } catch (Exception ignored) {}
         }
     }
-//    public void aimPollenTurret(String metadata){
-//        List<AprilTagDetection> detections = getDetections();
-//        for (AprilTagDetection detection : detections) {
-//            if (detection instanceof AprilTagClusterDetection) {
-//                AprilTagClusterDetection clusterDet = (AprilTagClusterDetection) detection;
-//                if (clusterDet.metadata != null && metadata.equals(clusterDet.metadata.name)) {
-//                    if (clusterDet.ftcPose != null) {
-//                        while (clusterDet.ftcPose.x > .5) {
-//                            pollenCurrentPosition = turret.pollenServos.getPositionLeader();
-//                            turret.pollenServos.setPosition(pollenCurrentPosition + .05);
-//                        } while (clusterDet.ftcPose.x < -.5) {
-//                            pollenCurrentPosition = turret.pollenServos.getPositionLeader();
-//                            turret.pollenServos.setPosition(pollenCurrentPosition - .05);
-//                            //turret.pollenServos.setPower(-.5); // moves left
-//                        }
-//                    }
-//                }
-//            }
-//        }
-//    }
-//    public void
 }
