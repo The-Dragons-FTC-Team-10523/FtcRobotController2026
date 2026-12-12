@@ -42,7 +42,7 @@ public class Cameras {
                     .addProcessor(cam)
                     .setCameraResolution(new Size(1280, 800))
                     .setStreamFormat(VisionPortal.StreamFormat.MJPEG)
-                    .enableLiveView(true)
+                    .enableLiveView(false)
                     .build();
             camInitialized = true;
         } catch (Exception e) {

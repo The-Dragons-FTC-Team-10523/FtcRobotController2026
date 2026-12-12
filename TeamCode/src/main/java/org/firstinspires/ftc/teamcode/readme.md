@@ -35,7 +35,7 @@ Sensor:    	This is a Sample OpMode that shows how to use a specific sensor.
             required to read and display the sensor values.
 
 Robot:	    This is a Sample OpMode that assumes a simple two-motor (differential) drive base.
-            It may be used to provide a common baseline driving OpMode, or
+            It may be used to provide a common baselinAFe driving OpMode, or
             to demonstrate how a particular sensor or concept can be used to navigate.
 
 Concept:	This is a sample OpMode that illustrates performing a specific function or concept.

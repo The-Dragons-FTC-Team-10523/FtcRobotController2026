@@ -5,8 +5,8 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
 
 public class ServoGroup {
-    private Servo leader, follower;
-    public ServoGroup(Servo leader, Servo follower) {
+    private ServoImplEx leader, follower;
+    public ServoGroup(ServoImplEx leader, ServoImplEx follower) {
         this.leader = leader;
         this.follower = follower;
     }

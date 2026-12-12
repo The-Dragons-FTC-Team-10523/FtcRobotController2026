@@ -1,10 +1,11 @@
-package org.firstinspires.ftc.teamcode.TeamCode.Teleop;
+package org.firstinspires.ftc.teamcode.TeamCode.Teleop.Tests;
 
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -26,16 +27,31 @@ public class DistanceRegulation extends LinearOpMode {
     public Intake intake;
 
     // Turret aiming (servo)
-    static final double SERVO_RANGE_DEG = 320.0;     // SWYFT max is 320 deg (ships at 270 deg unless programmed)
-    static final double TURRET_GAIN = 0.75;           // fraction of the error corrected per update (0-1)
-    static final double TURRET_DEADBAND_DEG = 2.5;    // prevents jitter when camera & target are stationary
-    static final double TURRET_DIR = -1.0;            // flip to +1.0 if it turns away from the cluster center
+    static final double SERVO_RANGE_DEG = 320.0;
+    static final double TURRET_GAIN = 0.8;              // fine to be high now that frames are fresh
+    static final double TURRET_DEADBAND_DEG = 2.0;
+    static final double TURRET_DIR = -1.0;
     static final double TURRET_CENTER = 0.5;
-    static final double TURRET_MIN_POS = 0.0;        // verify physical clearance before hitting extremes
-    static final double TURRET_MAX_POS = 1.0;
-    static final double TURRET_UPDATE_SEC = 0.06;     // don't re-correct on stale camera frames
+    static final double TURRET_MAX_TRAVEL_DEG = 90.0;   // +/- from center. Set to what your cords allow
+    static final double TURRET_MIN_POS = TURRET_CENTER - TURRET_MAX_TRAVEL_DEG / SERVO_RANGE_DEG;
+    static final double TURRET_MAX_POS = TURRET_CENTER + TURRET_MAX_TRAVEL_DEG / SERVO_RANGE_DEG;
+    static final double MAX_VALID_BEARING_DEG = 45.0;   // a webcam can't see farther off-axis than this, so bigger = bad pose
+    static final double MAX_STEP_DEG = 20.0;            // never move more than this per correction
+    static final int FRAMES_TO_SKIP_AFTER_MOVE = 2;     // raise if it still overshoots
+
+    // Pollen turret mimics nectar
+    static final double POLLEN_DIR = -1.0;               // -1.0 if pollen is mounted mirrored
+    static final double POLLEN_OFFSET = 0.0;
+    // Turret degrees of rotation per servo degree (from the calibration OpMode or tooth count)
+    static final double NECTAR_TURRET_PER_SERVO = 1.0;
+    static final double POLLEN_TURRET_PER_SERVO = 1.0;
+
+    static final double POLLEN_MIN_POS = 0.1;   // pollen's own cord limits, since it now moves by a different amount
+    static final double POLLEN_MAX_POS = 0.9;// servo position trim (0.01 is about 3.2 deg)
 
     private double turretPos = TURRET_CENTER;
+    private long lastFrameNano = 0;
+    private int framesToSkip = 0;
     private double desiredTurretPos = TURRET_CENTER;
     private final ElapsedTime turretTimer = new ElapsedTime();
 
@@ -50,7 +66,8 @@ public class DistanceRegulation extends LinearOpMode {
 
     static final double DEFAULT_MANUAL_NECTAR_RPM = 4500.0;
     static final double[] NECTAR_DIST_TABLE = {20, 40, 60, 80, 100, 120};              // inches
-    static final double[] NECTAR_RPM_TABLE  = {4000, 4000, 4000, 4000, 4000, 4000};    // replace with measured values
+    static final double[] NECTAR_RPM_TABLE  = {4000, 4000, 4000, 4000, 4000, 4000};
+    // replace with measured values
 
     private double rpmOffset = 0.0;
     private boolean prevDpadUp = false;
@@ -74,14 +91,18 @@ public class DistanceRegulation extends LinearOpMode {
         // Set to your exact cluster name once verified in telemetry; leave null to track any cluster.
         cams.setTargetCluster(null);
 
-        // CRITICAL FLYWHEEL SAFETY: Use FLOAT not BRAKE.
+        // CRITICAL FLYWHEEL SAFETY & VELOCITY PIDF CONFIGURATION: Use FLOAT, REVERSE direction & tuned PIDF
         if (turret.flyPollen != null) {
             turret.flyPollen.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
             turret.flyPollen.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+            turret.flyPollen.setDirection(DcMotorSimple.Direction.REVERSE);
+            turret.flyPollen.setVelocityPIDFCoefficients(10.0, 0.0, 0.0, 12.0);
         }
         if (turret.flyNectar != null) {
             turret.flyNectar.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
             turret.flyNectar.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+            turret.flyNectar.setDirection(DcMotorSimple.Direction.REVERSE);
+            turret.flyNectar.setVelocityPIDFCoefficients(10.0, 0.0, 0.0, 12.0);
         }
 
         telemetry.addData("Status", "Dual Flywheels, Intake & AprilTag Multi-Cluster Camera Ready.");
@@ -152,6 +173,7 @@ public class DistanceRegulation extends LinearOpMode {
             float clusterPercent = 0.0f;
             boolean hasClusterCenter = false;
 
+
             if (clusterDet != null && clusterDet.ftcPose != null) {
                 bearingDeg = clusterDet.ftcPose.bearing;
                 currentDistance = clusterDet.ftcPose.range;
@@ -169,22 +191,38 @@ public class DistanceRegulation extends LinearOpMode {
                 bearingDeg = cams.getTargetBearingDeg();
             }
 
-            // Closed-loop aiming: only move when cluster center is seen and outside deadband
-            if (hasClusterCenter
-                    && !Double.isNaN(bearingDeg)
-                    && Math.abs(bearingDeg) > TURRET_DEADBAND_DEG
-                    && turretTimer.seconds() > TURRET_UPDATE_SEC) {
+            // Closed-loop aiming when target bearing is detected (and auto distance mode is enabled), or manual D-pad Left/Right control
+            boolean hasValidBearing = !Double.isNaN(bearingDeg);
+            if (hasValidBearing && autoDistanceMode) {
+                long frameNano = (clusterDet != null) ? clusterDet.frameAcquisitionNanoTime : System.nanoTime();
 
-                double errorPos = TURRET_DIR * (bearingDeg / SERVO_RANGE_DEG);
-                desiredTurretPos = Math.max(TURRET_MIN_POS, Math.min(TURRET_MAX_POS, turretPos + errorPos));
-                double nextPos = turretPos + TURRET_GAIN * (desiredTurretPos - turretPos);
-                nextPos = Math.max(TURRET_MIN_POS, Math.min(TURRET_MAX_POS, nextPos));
+                if (frameNano != lastFrameNano) {            // only act on a NEW camera frame
+                    lastFrameNano = frameNano;
 
-                if (Math.abs(nextPos - turretPos) > 0.002) {
-                    turretPos = nextPos;
+                    if (framesToSkip > 0) {
+                        framesToSkip--;                      // this frame was taken while the turret was still moving
+                    } else if (Math.abs(bearingDeg) > TURRET_DEADBAND_DEG  && Math.abs(bearingDeg) <= MAX_VALID_BEARING_DEG) {
+                        double stepDeg = Math.max(-MAX_STEP_DEG, Math.min(MAX_STEP_DEG, bearingDeg));
+                        double servoStepDeg = stepDeg / NECTAR_TURRET_PER_SERVO;
+                        double nextPos = turretPos + TURRET_DIR * TURRET_GAIN * (servoStepDeg / SERVO_RANGE_DEG);
+                        turretPos = Math.max(TURRET_MIN_POS, Math.min(TURRET_MAX_POS, nextPos));
+                        desiredTurretPos = turretPos;
+                        setTurretPosition(turretPos);
+                        framesToSkip = FRAMES_TO_SKIP_AFTER_MOVE;
+
+                    }
+                }
+            } else {
+                // Manual Turret Rotation: D-pad Left rotates Left, D-pad Right rotates Right
+                if (gamepad1.dpad_left) {
+                    turretPos = Math.max(TURRET_MIN_POS, turretPos - 0.005);
+                    desiredTurretPos = turretPos;
+                    setTurretPosition(turretPos);
+                } else if (gamepad1.dpad_right) {
+                    turretPos = Math.min(TURRET_MAX_POS, turretPos + 0.005);
+                    desiredTurretPos = turretPos;
                     setTurretPosition(turretPos);
                 }
-                turretTimer.reset();
             }
 
             double effectiveDistance = -1.0;
@@ -222,10 +260,10 @@ public class DistanceRegulation extends LinearOpMode {
             double targetNectarVelTicksPerSec = (targetNectarRPM / 60.0) * TICKS_PER_REV;
 
             if (turret.flyPollen != null) {
-                turret.flyPollen.setVelocity(-targetPollenVelTicksPerSec);
+                turret.flyPollen.setVelocity(targetPollenVelTicksPerSec);
             }
             if (turret.flyNectar != null) {
-                turret.flyNectar.setVelocity(-targetNectarVelTicksPerSec);
+                turret.flyNectar.setVelocity(targetNectarVelTicksPerSec);
             }
 
             // Intake Controls
@@ -243,6 +281,13 @@ public class DistanceRegulation extends LinearOpMode {
             // Telemetry Outputs (sent to both Driver Station and FTC Dashboard)
             telemetry.addData("Heading (Deg)", "%.1f", robotClass.getHeading(AngleUnit.DEGREES));
             telemetry.addData("Control Mode (Press X to Toggle)", autoDistanceMode ? "AUTO (Cluster Regulated)" : "MANUAL");
+            telemetry.addData("Nectar Servos Hardware", "S1: %s | S2: %s | Pos: %.3f",
+                    turret.nectarServo1 != null ? "OK" : "MISSING",
+                    turret.nectarServo2 != null ? "OK" : "MISSING",
+                    turretPos);
+            telemetry.addData("Pollen Servos Hardware", "S1: %s | S2: %s",
+                    turret.pollenServo1 != null ? "OK" : "MISSING",
+                    turret.pollenServo2 != null ? "OK" : "MISSING");
             if (currentDistance > 0) {
                 telemetry.addData("AprilTag Cluster", "%s (Found: %.0f%%) | Range: %.1f in", clusterInfo, clusterPercent, currentDistance);
             } else if (lastKnownDistance > 0) {
@@ -251,6 +296,10 @@ public class DistanceRegulation extends LinearOpMode {
                 telemetry.addData("AprilTag Cluster", "NO CLUSTER DETECTED");
             }
 
+            telemetry.addData("Turret", "Bearing: %.1f deg | Pos: %.3f | Skip: %d", bearingDeg, turretPos, framesToSkip);
+            if (hasClusterCenter) {
+                telemetry.addData("Frame age (ms)", "%.0f", (System.nanoTime() - clusterDet.frameAcquisitionNanoTime) / 1e6);
+            }
             telemetry.addData("Flywheel Pollen (A Pressed: " + gamepad1.a + ")", "Target: %.0f RPM | Actual: %.0f RPM", targetPollenRPM, currentRpmPollen);
             telemetry.addData("Flywheel Nectar (Y Pressed: " + gamepad1.y + ")", "Target: %.0f RPM | Actual: %.0f RPM", targetNectarRPM, currentRpmNectar);
             telemetry.addData("RPM Trim (D-pad)", "%+.0f RPM", rpmOffset);
@@ -286,11 +335,13 @@ public class DistanceRegulation extends LinearOpMode {
         return rpmTable[last];
     }
 
-    private void setTurretPosition(double pos) {
-        if (turret.pollenServos != null) turret.pollenServos.setPosition(pos);
-        if (turret.nectarServos != null) turret.nectarServos.setPosition(pos);
+    private void setTurretPosition(double nectarPos) {
+        double scale = NECTAR_TURRET_PER_SERVO / POLLEN_TURRET_PER_SERVO;
+        double pollenPos = TURRET_CENTER + POLLEN_DIR * scale * (nectarPos - TURRET_CENTER) + POLLEN_OFFSET;
+        pollenPos = Math.max(POLLEN_MIN_POS, Math.min(POLLEN_MAX_POS, pollenPos));
+        if (turret.nectarServos != null) turret.nectarServos.setPosition(nectarPos);
+        if (turret.pollenServos != null) turret.pollenServos.setPosition(pollenPos);
     }
-
     // Linear interpolation formula:
     // RPM = MIN_RPM + (distance - MIN_DIST) * (MAX_RPM - MIN_RPM) / (MAX_DIST - MIN_DIST)
 }
